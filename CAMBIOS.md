@@ -118,16 +118,41 @@ Como regla de validación adicional, toda referencia a una variable, objeto, mé
 parámetro de tipo debe estar declarada previamente. Si no lo está, el chequeador reporta un
 error de elemento indefinido. Esta regla cae de forma natural de las reglas `use` de TypePal.
 
-## 6. Decisiones y limitación conocida
+## 6. Decisiones
 
 - Los nombres de los constructores del AST coinciden con las etiquetas de `Syntax.rsc`, lo
   que permite a `implode` emparejarlos automáticamente, y una pasada de desambiguación
   resuelve los casos límite (por ejemplo, asignación frente a igualdad) antes del chequeo.
-- **Limitación conocida:** cuando un método se declara **fuera del cuerpo del objeto** y
-  referencia los parámetros genéricos de ese objeto (como `Transformer.transform = method(input: In): Out`
-  en el Snippet 3), esos parámetros no quedan en el alcance del método, por lo que el
-  chequeador los reporta como indefinidos. Los métodos externos sin genéricos y los
-  genéricos declarados dentro del cuerpo del objeto sí se verifican correctamente. Nótese
-  además que el propio enunciado del Proyecto 1 escribe este ejemplo de forma inconsistente
-  (define `object Transformer` pero luego `Transform.transform`); en los ejemplos se usó el
-  nombre coherente `Transformer`.
+- El propio enunciado del Proyecto 1 escribe el Snippet 3 de forma inconsistente (define
+  `object Transformer` pero luego `Transform.transform`); en los ejemplos se usó el nombre
+  coherente `Transformer`.
+
+## 7. Correcciones a la revisión del Proyecto 3
+
+| Comentario | Corrección |
+|---|---|
+| Faltan palabras reservadas | Se agregaron `to` y los tipos básicos `Int`, `Bool`, `String`, `Char`. Los tipos básicos son ahora producciones propias de `Tipo` (`tipoInt`, `tipoBool`, `tipoString`, `tipoChar`), así que `object Int` o `val to = 3` son errores de sintaxis. |
+| Las asignaciones no se derivan correctamente | El cuerpo de `for` y de las ramas de `if` acepta asignaciones (`cuerpoAsig`); antes `for (i <- 1 to 3) x = x + i` se leía como una igualdad. Una sentencia-expresión no puede tener la igualdad como raíz (`Exp!expEq`), y los casos que siguen ambiguos (`x = a and b`) se resuelven a favor de la asignación. Se agregó la asignación de campos `obj.campo = e`. El plugin parsea permitiendo esa ambigüedad (antes marcaba error en cualquier `x = 3`). |
+| Los accesos a métodos no están bien tipados | `a.b`, `a.b(x)` y `a.b.c` se tipan buscando el miembro en el tipo del segmento anterior (en el objeto y luego en sus padres), sustituyendo los argumentos genéricos. Se verifican número y tipos de los argumentos. Todo objeto tiene el método predefinido `getClass`, que devuelve `Class` (con `getSimpleName: String`). |
+| No existe verificación de tipos para val ni var | `val x: T = e` y `var x: T = e` exigen `e <: T`. Reasignar un `val` (también parámetros sin modificador y variables de ciclo) es error, igual que asignar a un campo `val`. |
+| No existe verificación de tipos para generics | Se verifica el número de argumentos de tipo (`List[Dog, Dog]`), que no se den argumentos a un objeto no genérico (`Dog[Int]`), que un genérico no se use sin argumentos en una anotación (`val x: List`), y la varianza: `+T` solo en posiciones covariantes (retornos, campos `val`) y `-T` solo en contravariantes (parámetros). Los métodos externos (`Transformer.transform = method(input: In): Out`) ven los parámetros de tipo de su objeto: se eliminó la limitación conocida de la entrega anterior. |
+| No se verifica la existencia de campos ni métodos | Acceder a un campo o método inexistente, llamar a un campo o acceder a miembros de un tipo básico es error. Dentro de un método externo los campos del objeto se usan sin prefijo. |
+| No se verifican métodos sobrescritos con override | El método debe existir en el objeto instanciado o en sus padres; con firma, debe tener los mismos parámetros (cada uno debe aceptar el tipo original) y un retorno subtipo del original; el cuerpo debe devolver el tipo declarado. Sin firma, el override usa los parámetros del método original. |
+| No se detectan algunos elementos inexistentes | Además de lo anterior: `extends` de algo que no es un objeto, herencia cíclica, métodos externos repetidos, campos repetidos en el constructor, y el cuerpo de un método que no devuelve su tipo declarado (`print`/`println` valen lo mismo que su argumento). |
+
+El chequeador construye antes de recolectar una tabla con los objetos del programa (parámetros
+de tipo y varianza, padres, campos y métodos), que usan el subtipado, la búsqueda de miembros y
+los overrides.
+
+## 8. Pruebas
+
+`instance/pruebas/` tiene un programa por comentario con los errores que debe reportar, y
+`Pruebas.rsc` los verifica junto con los cuatro snippets:
+
+```
+import Pruebas;
+main([]);
+```
+
+Resultado actual: 16/16 pruebas correctas (snippets 1–3 sin errores; el Snippet 4 solo reporta
+`a`, `b` y `ratings`, que no están definidos en el fragmento del enunciado).
