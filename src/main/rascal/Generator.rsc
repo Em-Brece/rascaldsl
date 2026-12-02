@@ -72,6 +72,12 @@ str generate(obj(str name)) = "object " + name;
 str generate(ctorParams(Params p)) = "(" + generate(p) + ")";
 str generate(extiende(Tipo t)) = " extends " + generate(t);
 
+// Tipos basicos
+str generate(tipoInt())    = "Int";
+str generate(tipoBool())   = "Bool";
+str generate(tipoString()) = "String";
+str generate(tipoChar())   = "Char";
+
 // Nombre o Nombre[+A, B]
 str generate(tipo(str name, list[Atribute] atrs)) =
     name + concatLista([ generate(a) | Atribute a <- atrs ]);
@@ -125,6 +131,7 @@ str generate(sentLoop(Loop l)) = generate(l);
 str generate(sentExp(Exp e)) = generate(e);
 
 str generate(asig(str name, Exp e)) = name + " = " + generate(e);
+str generate(asigCampo(str obj, str campo, Exp e)) = obj + "." + campo + " = " + generate(e);
 
 // ============================================================
 // Instancias, invocaciones, tuplas y rangos
@@ -237,6 +244,7 @@ str generate(cond(Exp c, Cuerpo ent, Cuerpo sino)) =
     "if " + generate(c) + " then " + generate(ent) + " else " + generate(sino);
 
 str generate(cuerpoBloque(Program p)) = bloque(p);
+str generate(cuerpoAsig(Asig a)) = generate(a);
 str generate(cuerpoExp(Exp e)) = generate(e);
 
 str generate(impri(PrintKind k, Exp e)) = generate(k) + "(" + generate(e) + ")";

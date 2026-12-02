@@ -2,7 +2,8 @@ module AST
 
 data Obj = obj(str name);
 
-data Tipo = tipo(str name, list[Atribute] atributos);
+data Tipo = tipoInt() | tipoBool() | tipoString() | tipoChar()
+          | tipo(str name, list[Atribute] atributos);
 
 data Atribute = atribute(list[Vari] variantes);
 
@@ -16,7 +17,8 @@ data Vars = vars(str modificador, str name, list[Tipo] tipado, Exp expresion);
 
 data Fobject = fobject(str name, list[Params] parametros, Tipo tipo, list[Program] instruc);
 
-data Asig = asig(str name, Exp expresion);
+data Asig = asig(str name, Exp expresion)
+          | asigCampo(str objeto, str campo, Exp expresion);
 
 data Fnew = fnew(str name, list[Firma] firma, Program instruc);
 
@@ -67,7 +69,7 @@ data Pstr = interpolatedIdent(str nombre) | interpolatedExp(Exp expresion);
 
 data Cond = cond(Exp condicion, Cuerpo entonces, Cuerpo sino);
 
-data Cuerpo = cuerpoBloque(Program programa) | cuerpoExp(Exp expresion);
+data Cuerpo = cuerpoBloque(Program programa) | cuerpoAsig(Asig asignacion) | cuerpoExp(Exp expresion);
 
 data Impri = impri(PrintKind kind, Exp expresion);
 
