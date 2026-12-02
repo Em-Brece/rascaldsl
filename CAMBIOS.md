@@ -156,3 +156,72 @@ main([]);
 
 Resultado actual: 16/16 pruebas correctas (snippets 1–3 sin errores; el Snippet 4 solo reporta
 `a`, `b` y `ratings`, que no están definidos en el fragmento del enunciado).
+
+---
+
+# Proyecto 4 – Ejecutar Objectilang desde Kotlin
+
+Se reutiliza la definición del Proyecto 3 (con las correcciones de la revisión) y se ejecuta desde
+una aplicación de escritorio en Kotlin (Compose), basada en el esqueleto entregado con el enunciado.
+
+## 1. Flujo
+
+```
+[GUI Kotlin: el usuario elige un .ol y pulsa "Correr"]
+        ↓
+[ObjectilangService.kt] lanza Rascal como subproceso:
+   java -cp rascal.jar;typepal.jar org.rascalmpl.shell.RascalShell RunnerJson <archivo.ol> <salida.json>
+        ↓
+[RunnerJson.rsc] parsea → desambigua → chequea tipos (TypePal) → construye el AST (implode)
+                 → exporta el AST y la información del archivo a <salida.json>
+        ↓
+[ObjectilangService.kt] abre <salida.json> y lo convierte en RunResult
+        ↓
+[MainWindow.kt] muestra el resultado
+```
+
+## 2. Lado Rascal
+
+- **`Exportar.rsc`**: convierte el AST a JSON (`asJSON` de `lang::json::IO`, con el nombre de cada
+  constructor y sin ubicaciones), arma la lista de módulos del archivo y las estadísticas.
+- **`RunnerJson.rsc`**: punto de entrada. Recibe el archivo y la ruta del JSON de salida; siempre
+  escribe un único objeto JSON, también cuando falla el parser (con línea, columna, la línea del
+  programa y el `ParseError` original de Rascal).
+
+Se consideran **módulos** las declaraciones de primer nivel de un programa Objectilang: objetos
+(con sus parámetros de tipo, padre, campos y métodos), métodos (`method main`), métodos de objeto
+(`Cat.talk = method ...`) y variables globales.
+
+## 3. Lado Kotlin (`kotlin-app/`)
+
+El paquete del esqueleto (`milang`) se renombró a `objectilang`.
+
+- **`service/ObjectilangService.kt`** (el `VeriLangService.kt` del enunciado): lanza Rascal, lee el
+  archivo JSON y lo deserializa. A diferencia del esqueleto (que usa `rascal-shell-stable.jar`), el
+  proyecto usa Maven: los jars de Rascal 0.43.0 y TypePal 0.17.4 se toman de `~/.m2` (se descargan
+  con `mvn compile`) y Rascal se ejecuta desde la raíz del proyecto, donde lee `pom.xml`. Se pueden
+  indicar otros jars con `RASCAL_JAR` y `TYPEPAL_JAR`.
+- **`model/RunResult.kt`**: el JSON de `RunnerJson.rsc`, ampliado con `parseError`, `modules`,
+  `estadisticas` y `ast`.
+- **`ui/MainWindow.kt`**: muestra
+  - el estado del **parser** (OK / FAIL); en un archivo incorrecto, el error de sintaxis señalado en
+    la línea y el error original de Rascal,
+  - la **lista de módulos** del archivo (tipo, nombre, línea, firma y detalles),
+  - el resultado del chequeo de **tipos** y de **existencia** de elementos (Proyecto 3), con sus errores,
+  - **estadísticas** del AST (objetos, métodos, overrides, sentencias, instanciaciones, ambigüedades resueltas),
+  - el **código generado** y el **AST exportado** en JSON (desplegable).
+
+## 4. Cómo ejecutar
+
+Requisitos: JDK 17 o superior y haber ejecutado `mvn compile` una vez en la raíz (descarga Rascal y
+TypePal). No hace falta instalar Gradle: el proyecto incluye el wrapper.
+
+```
+cd kotlin-app
+gradlew run                                           # interfaz gráfica
+gradlew run --args="--abrir ../instance/snippet1.ol"  # interfaz con un archivo ya ejecutado
+gradlew run --args="--cli ../instance/snippet3.ol"    # resultado en la consola
+```
+
+En macOS/Linux se usa `./gradlew`. La primera ejecución descarga Compose (unos minutos); cada
+archivo tarda unos 10 segundos, que es lo que tarda Rascal en cargar el lenguaje.
