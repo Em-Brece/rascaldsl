@@ -14,10 +14,12 @@ import Checker;
 PathConfig pcfg = getProjectPathConfig(|project://rascaldsl|);
 Language objLang = language(pcfg, "Objectilang", {"ol"}, "Plugin", "contribs");
 
+// parsing: se permite la ambiguedad "x = e" (asignacion/igualdad), que modeloDesdeArbol resuelve.
+// analysis: corre el chequeador de tipos y muestra sus mensajes en el editor.
 set[LanguageService] contribs() = {
-    parsing(parser(#start[ObjModule])),
-    builder(set[Message] (start[ObjModule] t) {
-        return toSet(modeloDesdeArbol(t).messages);
+    parsing(parser(#start[ObjModule], allowAmbiguity=true)),
+    analysis(Summary (loc origen, Tree t) {
+        return summary(origen, messages = {<m.at, m> | Message m <- modeloDesdeArbol(t).messages});
     })
 };
 

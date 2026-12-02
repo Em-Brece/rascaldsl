@@ -6,8 +6,9 @@ import Set;
 
 int numTextos(Tree t) = size([x | /x:appl(prod(label("stringText", _), _, _), _) := t]);
 
+// "x = e" en posicion de sentencia (o de cuerpo de if/for) es una asignacion, no una igualdad.
 Tree escoger(set[Tree] alts) {
-  for (a <- alts, appl(prod(label("sentAsig", _), _, _), _) := a) return a;
+  for (a <- alts, appl(prod(label(etiqueta, _), _, _), _) := a, etiqueta in {"sentAsig", "cuerpoAsig"}) return a;
   list[Tree] l = toList(alts);
   return sort(l, bool(Tree a, Tree b) { return numTextos(a) > numTextos(b); })[0];
 }

@@ -1,1 +1,4 @@
 target/
+kotlin-app/build/
+kotlin-app/.gradle/
+kotlin-app/.kotlin/

@@ -7,7 +7,10 @@ start syntax ObjModule = objModule: Declaracion+;
 
 syntax Declaracion = declInic: Inicializar | declFnew: Fnew;
 
-syntax Sentencia = sentInic: Inicializar | sentFnew: Fnew | sentAsig: Asig | sentLoop: Loop | sentExp: Exp;
+// Una sentencia "x = e" es siempre una asignacion: por eso la igualdad no puede ser la raiz de
+// una sentencia-expresion (Exp!expEq). Los casos que siguen ambiguos ("x = a and b") se
+// resuelven a favor de la asignacion en Desambiguar.rsc.
+syntax Sentencia = sentInic: Inicializar | sentFnew: Fnew | sentAsig: Asig | sentLoop: Loop | sentExp: Exp!expEq;
 
 lexical Letter = [a-zA-Z];
 lexical Digit = [0-9];
@@ -21,8 +24,9 @@ lexical Char = "\'" [a-zA-Z0-9\ ()\[\]:.,*/%+\-] "\'";
 lexical Ident = (Letter (Letter | Digit | "_")* !>> [a-zA-Z0-9_]) \ Reserved;
 
 keyword Reserved = "object" | "extends" | "method" | "val" | "var" | "new" | "override"
-                 | "if" | "then" | "else" | "for" | "print" | "println"
-                 | "true" | "false" | "and" | "or" | "neg" | "in";
+                 | "if" | "then" | "else" | "for" | "to" | "print" | "println"
+                 | "true" | "false" | "and" | "or" | "neg" | "in"
+                 | "Int" | "Bool" | "String" | "Char";
 
 syntax Inicializar
   = inicializar: Obj Atribute? CtorParams? Extiende?
@@ -36,7 +40,12 @@ syntax Obj = obj: "object" !>> [a-zA-Z0-9_] Ident;
 
 syntax Atribute = atribute: "[" {Vari ","}+ "]";
 syntax Vari = vari: Nop? Tipo;
-syntax Tipo = tipo: Ident Atribute?;
+// Tipos basicos (palabras reservadas) y tipos de objeto, opcionalmente genericos.
+syntax Tipo = tipoInt: "Int" !>> [a-zA-Z0-9_]
+            | tipoBool: "Bool" !>> [a-zA-Z0-9_]
+            | tipoString: "String" !>> [a-zA-Z0-9_]
+            | tipoChar: "Char" !>> [a-zA-Z0-9_]
+            | tipo: Ident Atribute?;
 
 syntax Params = params: {Param ","}+;
 syntax Param = param: Modificador? Ident ":" Tipo;
@@ -58,7 +67,8 @@ syntax Tuple = tupla: "(" Ident ("," Ident)+ ")";
 syntax Fobject = fobject: "." Ident "=" "method" !>> [a-zA-Z0-9_] "(" Params? ")" ":" Tipo ("{" Program "}")?;
 
 syntax Program = program: Sentencia+;
-syntax Asig = asig: Ident "=" !>> [\>] Exp;
+syntax Asig = asig: Ident "=" !>> [\>] Exp
+            | asigCampo: Ident "." Ident "=" !>> [\>] Exp;
 
 syntax Fnew = fnew: "method" !>> [a-zA-Z0-9_] Ident Firma? "{" Program "}";
 syntax Firma = firma: "(" Params? ")" ":" Tipo;
@@ -118,7 +128,7 @@ syntax Pstr = interpolatedIdent: "$" !>> [\ \t\n\r] Ident
 // ---------------- Control ----------------
 syntax Cond = cond: "if" !>> [a-zA-Z0-9_] Exp "then" !>> [a-zA-Z0-9_] Cuerpo "else" !>> [a-zA-Z0-9_] Cuerpo;
 
-syntax Cuerpo = cuerpoBloque: "{" Program "}" | cuerpoExp: Exp;
+syntax Cuerpo = cuerpoBloque: "{" Program "}" | cuerpoAsig: Asig | cuerpoExp: Exp!expEq;
 
 syntax Impri = impri: PrintKind "(" Exp ")";
 
